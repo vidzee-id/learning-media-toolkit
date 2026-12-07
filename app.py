@@ -443,7 +443,20 @@ def extract_audio_references(pptx_bytes):
                     rel = rel_map[rid]
                     media_path = rel["path"]
                     suffix = Path(media_path).suffix.lower()
-                    is_audio = suffix in AUDIO_EXTENSIONS or "/audio" in rel["type"]
+                    # PowerPoint may store narrated slide audio as an MP4 video
+                    # object. Such files can contain both video and AAC audio;
+                    # the FFmpeg step below uses -vn to extract audio only.
+                    is_audio = (
+                        suffix in AUDIO_EXTENSIONS
+                        or "/audio" in rel["type"]
+                        or (
+                            suffix in {".mp4", ".m4v", ".mov"}
+                            and (
+                                rel["type"].endswith("/media")
+                                or rel["type"].endswith("/video")
+                            )
+                        )
+                    )
                     if (
                         is_audio
                         and rel["mode"] != "External"
